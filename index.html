@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>InVessel — Каталог</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0F1012;
+      --outer: #07080A;
+      --card: #18191C;
+      --card-elev: #212328;
+      --border: rgba(242, 239, 233, 0.14);
+      --border-strong: rgba(242, 239, 233, 0.28);
+      --text: #F2EFE9;
+      --muted: #9D9990;
+      --ok: #58C49B;
+      --gold: #D4B475;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--outer);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: var(--bg);
+      padding: 16px 16px 96px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .brand { font-size: 22px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600; }
+    .city { font-size: 12px; color: var(--muted); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; }
+    .tab {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab.active { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
+    .format-bar { display: flex; gap: 8px; margin-bottom: 14px; }
+    .fmt-btn {
+      flex: 1;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .fmt-btn.active { border-color: var(--gold); color: var(--gold); background: var(--card-elev); }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .title { font-size: 15px; font-weight: 600; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .price { font-size: 15px; font-weight: 600; color: var(--gold); white-space: nowrap; }
+    .variants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      background: var(--card-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip.active { border-color: var(--gold); color: var(--gold); }
+    .add-btn {
+      margin-top: 10px;
+      width: 100%;
+      background: var(--card-elev);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .checkout {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(15, 16, 18, 0.96);
+      border-top: 1px solid var(--border-strong);
+      backdrop-filter: blur(10px);
+      padding: 12px 16px;
+    }
+    .checkout-inner { max-width: 520px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
+    .send-btn {
+      flex: 1;
+      background: var(--text);
+      color: var(--bg);
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .clear-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .status { font-size: 12px; color: var(--ok); margin-top: 8px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="brand">InVessel</div>
+      <div class="city">Самовывоз · Ташуджу</div>
+    </div>
+
+    <div class="tabs" id="tabs"></div>
+    <div class="format-bar" id="formatBar"></div>
+    <div class="note">Скидка −15% действует строго на <b>5 мл масло</b> и <b>10 мл спрей</b>. Оформление — в личку @dm1try0108.</div>
+    <div id="list"></div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="checkout">
+    <div class="checkout-inner">
+      <button class="clear-btn" id="clearBtn" type="button">Очистить</button>
+      <button class="send-btn" id="sendBtn" type="button">Отправить (0 ₺)</button>
+    </div>
+  </div>
+
+  <script>
+    const MANAGER = 'dm1try0108';
+    const PERFUMES = [
+      { name: 'Creed Aventus', gender: 'men' },
+      { name: 'Creed Aventus Absolu', gender: 'men' },
+      { name: 'Tom Ford Ombre Leather', gender: 'men' },
+      { name: 'Tom Ford Tobacco Vanille', gender: 'men' },
+      { name: 'Bvlgari Tygar', gender: 'men' },
+      { name: 'Versace Eros', gender: 'men' },
+      { name: 'Bleu de Chanel', gender: 'men' },
+      { name: 'Dior Sauvage Elixir', gender: 'men' },
+      { name: 'Acqua di Gio Profumo', gender: 'men' },
+      { name: 'Terre d’Hermes', gender: 'men' },
+      { name: 'Paco Rabanne 1 Million', gender: 'men' },
+      { name: 'JPG Le Male Le Parfum', gender: 'men' },
+      { name: 'Armani Stronger With You', gender: 'men' },
+      { name: 'Gucci Flora Gorgeous Orchid', gender: 'women' },
+      { name: 'Carolina Herrera Good Girl Blush', gender: 'women' },
+      { name: 'Armand Basi In Red', gender: 'women' },
+      { name: 'Dolce & Gabbana Light Blue', gender: 'women' },
+      { name: 'YSL Black Opium', gender: 'women' },
+      { name: 'Lancome La Vie Est Belle', gender: 'women' },
+      { name: 'Chanel Coco Mademoiselle', gender: 'women' },
+      { name: 'Marc Jacobs Perfect', gender: 'women' },
+      { name: 'Mugler Alien', gender: 'women' },
+      { name: 'Parfums de Marly Delina', gender: 'women' },
+      { name: 'By Kilian Good Girl Gone Bad', gender: 'unisex' },
+      { name: 'Le Labo Santal 33', gender: 'unisex' },
+      { name: 'Sospiro Vibrato', gender: 'unisex' },
+      { name: 'Nasomatto Black Afgano', gender: 'unisex' },
+      { name: 'MFK Baccarat Rouge 540', gender: 'unisex' },
+      { name: 'Initio Oud for Greatness', gender: 'unisex' },
+      { name: 'Byredo Bal d’Afrique', gender: 'unisex' },
+      { name: 'Ex Nihilo Blue Talisman', gender: 'unisex' },
+      { name: 'Tom Ford Lost Cherry', gender: 'unisex' },
+      { name: 'Montale Arabians Tonka', gender: 'unisex' },
+      { name: 'Tiziana Terenzi Kirke', gender: 'unisex' },
+      { name: 'Escentric Molecules Molecule 01', gender: 'unisex' },
+      { name: 'Memo African Leather', gender: 'unisex' },
+      { name: 'Amouage Reflection', gender: 'unisex' },
+      { name: 'Maison Margiela Jazz Club', gender: 'unisex' }
+    ];
+
+    const CANDLES = [
+      'Пачули (матовый стакан)',
+      'Чёрный перец и кедр',
+      'Ваниль и дым',
+      'Сандал и амбра',
+      'Инжир и лист томата'
+    ];
+
+    const DIFFUSERS = [
+      'Белый чай и бергамот',
+      'Кедр и ветивер',
+      'Морская соль и мускус'
+    ];
+
+    const OIL_VOLS = [
+      { ml: 5, base: 500, discount: true },
+      { ml: 10, base: 900, discount: false },
+      { ml: 12, base: 1050, discount: false },
+      { ml: 30, base: 2300, discount: false }
+    ];
+
+    const SPRAY_VOLS = [
+      { ml: 10, base: 650, discount: true },
+      { ml: 30, base: 1550, discount: false },
+      { ml: 50, base: 2250, discount: false },
+      { ml: 100, base: 3600, discount: false }
+    ];
+
+    const state = {
+      tab: 'all',
+      format: 'oil',
+      selectedMl: {},
+      selectedJar: {},
+      cart: []
+    };
+
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    function calcPrice(base, discount) {
+      return discount ? Math.round(base * 0.85) : base;
+    }
+
+    function renderTabs() {
+      const tabs = [
+        { id: 'all', label: 'Все (38)' },
+        { id: 'men', label: 'Мужские' },
+        { id: 'women', label: 'Женские' },
+        { id: 'unisex', label: 'Унисекс' },
+        { id: 'candles', label: 'Свечи (5)' },
+        { id: 'diffusers', label: 'Диффузоры (3)' },
+        { id: 'reviews', label: 'Отзывы (1)' }
+      ];
+      const el = document.getElementById('tabs');
+      el.innerHTML = tabs.map(t =>
+        `<button class="tab ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`
+      ).join('');
+      el.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+        state.tab = b.dataset.tab;
+        render();
+      });
+    }
+
+    function renderFormatBar() {
+      const bar = document.getElementById('formatBar');
+      const show = ['all', 'men', 'women', 'unisex'].includes(state.tab);
+      bar.style.display = show ? 'flex' : 'none';
+      if (!show) return;
+      bar.innerHTML = `
+        <button class="fmt-btn ${state.format === 'oil' ? 'active' : ''}" data-fmt="oil">Масло (5–30 мл)</button>
+        <button class="fmt-btn ${state.format === 'spray' ? 'active' : ''}" data-fmt="spray">Спрей (10–100 мл)</button>
+      `;
+      bar.querySelectorAll('.fmt-btn').forEach(b => b.onclick = () => {
+        state.format = b.dataset.fmt;
+        render();
+      });
+    }
+
+    function addToCart(title, price) {
+      const existing = state.cart.find(i => i.title === title);
+      if (existing) existing.qty += 1;
+      else state.cart.push({ title, price, qty: 1 });
+      updateCheckout();
+      document.getElementById('status').textContent = `Добавлено: ${title}`;
+    }
+
+    function renderList() {
+      const list = document.getElementById('list');
+      if (state.tab === 'reviews') {
+        list.innerHTML = `
+          <div class="card">
+            <div class="row">
+              <div class="title">Аноним</div>
+              <div class="price">5 / 5</div>
+            </div>
+            <div class="sub" style="margin-top:8px;color:var(--text);">
+              Арома-свеча пачули в матовом стакане смотрится очень дорого и круто — вживую прямо вау.
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.tab === 'candles') {
+        list.innerHTML = CANDLES.map((name, idx) => {
+          const jar = state.selectedJar[idx] || 'Матовый чёрный';
+          return `
+            <div class="card">
+              <div class="row">
+                <div>
+                  <div class="title">${name}</div>
+                  <div class="sub">220 мл · деревянный фитиль</div>
+                </div>
+                <div class="price">600 ₺</div>
+              </div>
+              <div class="variants">
+                ${['Матовый чёрный', 'Бордовый'].map(j =>
+                  `<button class="chip ${jar === j ? 'active' : ''}" data-idx="${idx}" data-jar="${j}">${j}</button>`
+                ).join('')}
+              </div>
+              <button class="add-btn" data-add-candle="${idx}">В корзину</button>
+            </div>
+          `;
+        }).join('');
+        list.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+          state.selectedJar[c.dataset.idx] = c.dataset.jar;
+          renderList();
+        });
+        list.querySelectorAll('[data-add-candle]').forEach(b => b.onclick = () => {
+          const idx = Number(b.dataset.addCandle);
+          const jar = state.selectedJar[idx] || 'Матовый чёрный';
+          addToCart(`Свеча 220 мл — ${CANDLES[idx]} (${jar})`, 600);
+        });
+        return;
+      }
+
+      if (state.tab === 'diffusers') {
+        list.innerHTML = DIFFUSERS.map(name => `
+          <div class="card">
+            <div class="row">
+              <div>
+                <div class="title">${name}</div>
+                <div class="sub">100 мл · бамбуковые палочки</div>
+              </div>
+              <div class="price">500 ₺</div>
+            </div>
+            <button class="add-btn" data-diff="${name}">В корзину</button>
+          </div>
+        `).join('');
+        list.querySelectorAll('[data-diff]').forEach(b => b.onclick = () => {
+          addToCart(`Диффузор 100 мл — ${b.dataset.diff}`, 500);
+        });
+        return;
+      }
+
+      const vols = state.format === 'oil' ? OIL_VOLS : SPRAY_VOLS;
+      const items = PERFUMES.filter(p => state.tab === 'all' || p.gender === state.tab);
+
+      list.innerHTML = items.map(p => {
+        const key = `${state.format}:${p.name}`;
+        const chosenMl = state.selectedMl[key] || vols[0].ml;
+        const spec = vols.find(v => v.ml === chosenMl) || vols[0];
+        const price = calcPrice(spec.base, spec.discount);
+        return `
+          <div class="card">
+            <div class="row">
+              <div>
+                <div class="title">${p.name}</div>
+                <div class="sub">${state.format === 'oil' ? 'Масло' : 'Спрей'} · ${spec.ml} мл${spec.discount ? ' · −15%' : ''}</div>
+              </div>
+              <div class="price">${price} ₺</div>
+            </div>
+            <div class="variants">
+              ${vols.map(v => {
+                const vPrice = calcPrice(v.base, v.discount);
+                return `<button class="chip ${v.ml === spec.ml ? 'active' : ''}" data-key="${key}" data-ml="${v.ml}">${v.ml} мл · ${vPrice} ₺</button>`;
+              }).join('')}
+            </div>
+            <button class="add-btn" data-p-name="${p.name}" data-p-fmt="${state.format === 'oil' ? 'масло' : 'спрей'}" data-p-ml="${spec.ml}" data-p-price="${price}">В корзину</button>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+        state.selectedMl[c.dataset.key] = Number(c.dataset.ml);
+        renderList();
+      });
+      list.querySelectorAll('[data-p-name]').forEach(b => b.onclick = () => {
+        addToCart(`${b.dataset.pName} (${b.dataset.pFmt}, ${b.dataset.pMl} мл)`, Number(b.dataset.pPrice));
+      });
+    }
+
+    function buildOrderText() {
+      const lines = ['Заказ InVessel (самовывоз — Ташуджу):', ''];
+      let total = 0;
+      state.cart.forEach((item, i) => {
+        const sum = item.price * item.qty;
+        total += sum;
+        lines.push(`${i + 1}. ${item.title} × ${item.qty} = ${sum} ₺`);
+      });
+      lines.push('', `Итого: ${total} ₺`);
+      return { text: lines.join('\n'), total };
+    }
+
+    function updateCheckout() {
+      const { total } = buildOrderText();
+      document.getElementById('sendBtn').textContent = `Отправить (${total} ₺)`;
+    }
+
+    document.getElementById('clearBtn').onclick = () => {
+      state.cart = [];
+      updateCheckout();
+      document.getElementById('status').textContent = 'Корзина очищена';
+    };
+
+    document.getElementById('sendBtn').onclick = () => {
+      if (!state.cart.length) {
+        document.getElementById('status').textContent = 'Сначала добавьте позицию в корзину';
+        return;
+      }
+      const { text } = buildOrderText();
+      const maxLen = 1500;
+      const payload = text.length > maxLen ? `${text.slice(0, maxLen)}\n…(полный текст в буфере)` : text;
+      const url = `https://t.me/${MANAGER}?text=${encodeURIComponent(payload)}`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      if (tg && typeof tg.openTelegramLink === 'function') {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+      document.getElementById('status').textContent = 'Открываю чат с @dm1try0108…';
+    };
+
+    function render() {
+      renderTabs();
+      renderFormatBar();
+      renderList();
+      updateCheckout();
+    }
+
+    render();
+  </script>
+</body>
+</html>
